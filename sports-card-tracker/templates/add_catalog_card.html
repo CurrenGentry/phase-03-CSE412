@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Add a checklist card{% endblock %}
+{% block content %}
+<h1>Add a card to the catalog</h1>
+<p><a href="{{ url_for('catalog') }}">Back to catalog</a></p>
+<p>Adds a new checklist card that any collector can then add to their collection.</p>
+<form method="post" id="catalog-form">
+  <div>
+    <label>Set / product {{ m.select('set_id', sets, 'set_id', 'label', values.set_id, blank='Choose a set…', required=true) }}</label>
+    <label>Card number <input name="card_number" maxlength="20" required placeholder="e.g. 150 or RC-12" value="{{ values.card_number }}"></label>
+    <label>Card type
+      <select name="card_type">{% for t in card_types %}<option {{ 'selected' if values.card_type == t }}>{{ t }}</option>{% endfor %}</select>
+    </label>
+    <label>Team {{ m.select('team_id', teams, 'team_id', 'label', values.team_id, blank='Choose a team…', required=true) }}</label>
+    <label>Player
+      <select name="player_id" required>
+        <option value="">Choose a player…</option>
+        <option value="new" {{ 'selected' if values.player_id == 'new' }}>+ New player…</option>
+        {% for p in players %}<option value="{{ p.player_id }}" {{ 'selected' if values.player_id == p.player_id|string }}>{{ p.label }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <fieldset id="new-player" hidden>
+    <legend>New player</legend>
+    <div>
+      <label>First name <input name="first_name" maxlength="50" value="{{ values.first_name }}"></label>
+      <label>Last name <input name="last_name" maxlength="50" value="{{ values.last_name }}"></label>
+      <label>Position <input name="position" maxlength="30" value="{{ values.position }}"></label>
+      <label>Sport <select name="sport">{% for s in sports %}<option {{ 'selected' if values.sport == s }}>{{ s }}</option>{% endfor %}</select></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Parallels this card comes in (Base is always included)</legend>
+    <div>
+    {% for p in parallels %}
+      <label class="check"><input type="checkbox" name="parallel_ids" value="{{ p.parallel_id }}"
+        {{ 'checked' if p.parallel_id|string in values.getlist('parallel_ids') }}>
+        {{ p.parallel_name }}{% if p.is_numbered %} /{{ p.print_run }}{% endif %}</label>
+    {% endfor %}
+    </div>
+  </fieldset>
+  <div><button type="submit">Add card to catalog</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const f = document.getElementById('catalog-form'), box = document.getElementById('new-player');
+function toggle() {
+  const isNew = f.player_id.value === 'new';
+  box.hidden = !isNew;
+  f.first_name.required = f.last_name.required = isNew;
+}
+f.player_id.addEventListener('change', toggle); toggle();
+</script>
+{% endblock %}

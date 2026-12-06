@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Add a card{% endblock %}
+{% block content %}
+<h1>Add a card to my collection</h1>
+<form method="post" id="add-form">
+  <h2>1. Which card?</h2>
+  <div>
+    <label>Set / product {{ m.select('set_id', sets, 'set_id', 'label', values.set_id, blank='Choose a set…', required=true) }}</label>
+    <label>Card
+      <select name="card_id" required disabled><option value="">Choose a set first</option></select>
+    </label>
+    <label>Parallel
+      <select name="card_parallel_id" required disabled><option value="">Choose a card first</option></select>
+    </label>
+  </div>
+  <p id="parallel-hint"></p>
+
+  <h2>2. Your copy</h2>
+  <div>
+    <label>Serial number <input type="number" name="serial_number" min="1" value="{{ values.serial_number }}" placeholder="Only for numbered parallels"></label>
+    <label>Condition
+      <select name="card_condition">{% for c in conditions %}<option {{ 'selected' if (values.card_condition or 'Near Mint') == c }}>{{ c }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <label>Notes <textarea name="notes" rows="2" placeholder="Where you got it, price paid…">{{ values.notes }}</textarea></label>
+
+  <h2>3. Grading (optional)</h2>
+  <label class="check"><input type="checkbox" name="is_graded" id="is_graded" {{ 'checked' if values.is_graded }}> This card is professionally graded</label>
+  <div id="grade-fields" hidden>
+    {% with g_company=values.grading_company, g_value=values.grade_value, g_cert=values.certification_number, g_date=values.grade_date %}
+      {% include "_grade_fields.html" %}
+    {% endwith %}
+  </div>
+
+  <div>
+    <button type="submit">Add to collection</button>
+    <a href="{{ url_for('collection') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById('add-form');
+const setSel = form.set_id, cardSel = form.card_id, parSel = form.card_parallel_id;
+const serial = form.serial_number, hint = document.getElementById('parallel-hint');
+const initial = { card: "{{ values.card_id or '' }}", cp: "{{ values.card_parallel_id or '' }}" };
+
+function fill(select, rows, value, label, placeholder) {
+  select.innerHTML = `<option value="">${placeholder}</option>` +
+    rows.map(r => `<option value="${r[value]}">${label(r)}</option>`).join('');
+  select.disabled = rows.length === 0;
+}
+async function loadCards() {
+  fill(parSel, [], '', '', 'Choose a card first');
+  if (!setSel.value) return fill(cardSel, [], '', '', 'Choose a set first');
+  const rows = await (await fetch(`/api/sets/${setSel.value}/cards`)).json();
+  fill(cardSel, rows, 'card_id', r => r.label, 'Choose a card…');
+  if (initial.card) { cardSel.value = initial.card; initial.card = ''; loadParallels(); }
+}
+async function loadParallels() {
+  if (!cardSel.value) return fill(parSel, [], '', '', 'Choose a card first');
+  const rows = await (await fetch(`/api/cards/${cardSel.value}/parallels`)).json();
+  parSel._rows = rows;
+  fill(parSel, rows, 'card_parallel_id',
+       r => r.parallel_name + (r.is_numbered ? ` (/${r.print_run})` : ''), 'Choose a parallel…');
+  if (initial.cp) { parSel.value = initial.cp; initial.cp = ''; }
+  updateSerial();
+}
+function updateSerial() {
+  const r = (parSel._rows || []).find(x => String(x.card_parallel_id) === parSel.value);
+  if (r && r.is_numbered) {
+    serial.disabled = false; serial.required = true; serial.max = r.print_run;
+    hint.textContent = `Numbered parallel: enter your copy's serial number (1–${r.print_run}).`;
+  } else {
+    serial.disabled = true; serial.required = false; serial.value = '';
+    hint.textContent = r ? 'This parallel is not serial numbered.' : '';
+  }
+}
+const graded = document.getElementById('is_graded'), gradeFields = document.getElementById('grade-fields');
+function toggleGrade() {
+  gradeFields.hidden = !graded.checked;
+  gradeFields.querySelectorAll('input,select').forEach(el => el.required = graded.checked);
+}
+setSel.addEventListener('change', loadCards);
+cardSel.addEventListener('change', loadParallels);
+parSel.addEventListener('change', updateSerial);
+graded.addEventListener('change', toggleGrade);
+toggleGrade(); updateSerial();
+if (setSel.value) loadCards();
+</script>
+{% endblock %}

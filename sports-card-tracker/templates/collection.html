@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}My Collection{% endblock %}
+{% block content %}
+<h1>My Collection</h1>
+<p><a href="{{ url_for('add_card') }}">Add a card</a></p>
+
+<p>Total cards: {{ stats.total_cards }} |
+   Graded: {{ stats.graded_cards }} |
+   Numbered: {{ stats.numbered_cards }} |
+   Unique players: {{ stats.unique_players }} |
+   Rarest print run: {{ '/' ~ stats.rarest_print_run if stats.rarest_print_run else '-' }}</p>
+
+<form class="filters" method="get">
+  <label>Player <input name="q" placeholder="e.g. Wembanyama" value="{{ f.q }}"></label>
+  <label>Sport
+    <select name="sport"><option value="">Any</option>{% for s in sports %}<option {{ 'selected' if f.sport == s }}>{{ s }}</option>{% endfor %}</select>
+  </label>
+  <label>Team {{ m.select('team_id', teams, 'team_id', 'label', f.team_id) }}</label>
+  <label>Set {{ m.select('set_id', sets, 'set_id', 'label', f.set_id) }}</label>
+  <label>Year
+    <select name="year"><option value="">Any</option>{% for y in years %}<option {{ 'selected' if f.year == y|string }}>{{ y }}</option>{% endfor %}</select>
+  </label>
+  <label>Card type
+    <select name="card_type"><option value="">Any</option>{% for t in card_types %}<option {{ 'selected' if f.card_type == t }}>{{ t }}</option>{% endfor %}</select>
+  </label>
+  <label>Parallel {{ m.select('parallel_id', parallels, 'parallel_id', 'parallel_name', f.parallel_id) }}</label>
+  <label>Numbered
+    <select name="numbered">
+      <option value="">Any</option>
+      <option value="yes" {{ 'selected' if f.numbered == 'yes' }}>Numbered only</option>
+      <option value="no" {{ 'selected' if f.numbered == 'no' }}>Not numbered</option>
+    </select>
+  </label>
+  <label>Grading
+    <select name="grading">
+      <option value="">Any</option>
+      <option value="graded" {{ 'selected' if f.grading == 'graded' }}>Graded</option>
+      <option value="raw" {{ 'selected' if f.grading == 'raw' }}>Raw (ungraded)</option>
+      {% for c in companies %}<option {{ 'selected' if f.grading == c }}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Min grade <input type="number" name="min_grade" min="1" max="10" step="0.5" value="{{ f.min_grade }}"></label>
+  <label>Sort by
+    <select name="sort">
+      {% for key, label in [('recent','Recently added'),('player','Player'),('year','Year / set'),('grade','Highest grade'),('rarity','Rarest first')] %}
+      <option value="{{ key }}" {{ 'selected' if f.sort == key }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div>
+    <button type="submit">Search</button>
+    <a href="{{ url_for('collection') }}">Clear</a>
+  </div>
+</form>
+
+<p>{{ cards|length }} card{{ '' if cards|length == 1 else 's' }} shown</p>
+
+{% if cards %}
+<table>
+  <thead>
+    <tr><th>Player</th><th>Team</th><th>Product</th><th>#</th><th>Type</th><th>Parallel</th><th>Serial</th><th>Condition</th><th>Grade</th><th>Added</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for c in cards %}
+    <tr>
+      <td>{{ c.player }} ({{ c.sport }})</td>
+      <td>{{ c.team }}</td>
+      <td>{{ c.year }} {{ c.set_name }} ({{ c.manufacturer }})</td>
+      <td>{{ c.card_number }}</td>
+      <td>{% if c.card_type == 'Rookie' %}Rookie{% else %}{{ c.card_type }}{% endif %}</td>
+      <td>{{ c.parallel_name }}</td>
+      <td>{{ m.serial(c) }}</td>
+      <td>{{ c.card_condition }}</td>
+      <td>{{ m.grade(c) }}</td>
+      <td>{{ c.date_added.strftime('%b %d, %Y') }}</td>
+      <td>
+        <a href="{{ url_for('edit_card', cc_id=c.id) }}">Edit</a>
+        <form class="inline" method="post" action="{{ url_for('delete_card', cc_id=c.id) }}"
+              onsubmit="return confirm('Remove {{ c.player }} {{ c.parallel_name }} from your collection? The card stays in the catalog.');">
+          <button type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% if c.notes %}<tr class="notes-row"><td colspan="11">Notes: {{ c.notes }}</td></tr>{% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No cards match. <a href="{{ url_for('add_card') }}">Add a card</a> or clear the filters.</p>
+{% endif %}
+{% endblock %}

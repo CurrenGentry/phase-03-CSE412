@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div>
+  <h1>Sports Card Collection Tracker</h1>
+  <p>Log in to manage your collection.</p>
+  <form method="post">
+    <label>Email <input type="email" name="email" required autofocus value="{{ request.form.email }}"></label>
+    <label>Password <input type="password" name="password" required></label>
+    <button type="submit">Log in</button>
+  </form>
+  <p>New collector? <a href="{{ url_for('register') }}">Create an account</a></p>
+</div>
+{% endblock %}

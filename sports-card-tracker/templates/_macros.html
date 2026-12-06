@@ -1,0 +1,14 @@
+{% macro serial(c) -%}
+  {%- if c.is_numbered %}{{ c.serial_number }}/{{ c.print_run }}{% else %}-{% endif -%}
+{%- endmacro %}
+{% macro grade(c) -%}
+  {%- if c.grading_company %}{{ c.grading_company }} {{ c.grade_value }}{% else %}Raw{% endif -%}
+{%- endmacro %}
+{% macro select(name, rows, value_key, label_key, selected, blank='Any', required=false) -%}
+  <select name="{{ name }}" {{ 'required' if required }}>
+    <option value="">{{ blank }}</option>
+    {% for r in rows %}
+      <option value="{{ r[value_key] }}" {{ 'selected' if selected|string == r[value_key]|string }}>{{ r[label_key] }}</option>
+    {% endfor %}
+  </select>
+{%- endmacro %}

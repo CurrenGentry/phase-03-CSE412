@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Card Tracker{% endblock %} · Sports Card Collection Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <strong>Sports Card Collection Tracker</strong>
+    {% if session.user_id %}
+    <br>
+    <a href="{{ url_for('collection') }}">My Collection</a>
+    <a href="{{ url_for('add_card') }}">Add Card</a>
+    <a href="{{ url_for('catalog') }}">Card Catalog</a>
+    <a href="{{ url_for('leaderboard') }}">Leaderboard</a>
+    | Signed in as {{ session.name }} (<a href="{{ url_for('logout') }}">Log out</a>)
+    {% endif %}
+  </header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

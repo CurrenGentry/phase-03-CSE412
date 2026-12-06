@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+<h1>Collector Leaderboard</h1>
+<p>Collection summary for every user (GROUP BY across all collections).</p>
+<table>
+  <thead><tr><th>Collector</th><th>Total cards</th><th>Graded</th><th>Numbered</th><th>Unique players</th><th>Rarest print run</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.name }}</td><td>{{ r.total_cards }}</td><td>{{ r.graded_cards }}</td>
+      <td>{{ r.numbered_cards }}</td><td>{{ r.unique_players }}</td>
+      <td>{{ '/' ~ r.rarest_print_run if r.rarest_print_run else '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Top graded numbered rookies</h2>
+<p>Numbered rookie cards graded 9 or higher, across all collectors.</p>
+<table>
+  <thead><tr><th>Owner</th><th>Player</th><th>Product</th><th>Parallel</th><th>Serial</th><th>Grade</th></tr></thead>
+  <tbody>
+  {% for r in top_graded %}
+    <tr><td>{{ r.owner }}</td><td>{{ r.player }}</td><td>{{ r.year }} {{ r.set_name }}</td>
+        <td>{{ r.parallel_name }}</td><td>{{ r.serial_number }}/{{ r.print_run }}</td>
+        <td>{{ r.grading_company }} {{ r.grade_value }}</td></tr>
+  {% else %}
+    <tr><td colspan="6">None yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

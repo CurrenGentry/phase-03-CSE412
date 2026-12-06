@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Edit card{% endblock %}
+{% block content %}
+<h1>{{ card.player }}, {{ card.year }} {{ card.set_name }} #{{ card.card_number }}</h1>
+<p><a href="{{ url_for('collection') }}">Back to collection</a></p>
+<p>Team: {{ card.team }}<br>
+   Type: {{ card.card_type }}<br>
+   Parallel: {{ card.parallel_name }}{% if card.is_numbered %} (/{{ card.print_run }}){% endif %}<br>
+   Grade: {{ m.grade(card) }}<br>
+   Added: {{ card.date_added.strftime('%b %d, %Y') }}</p>
+
+<div>
+  <form method="post">
+    <h2>Card details</h2>
+    <label>Serial number
+      <input type="number" name="serial_number" min="1" value="{{ card.serial_number or '' }}"
+             {% if card.is_numbered %}required{% else %}disabled placeholder="Not a numbered parallel"{% endif %}>
+    </label>
+    <label>Condition
+      <select name="card_condition">{% for c in conditions %}<option {{ 'selected' if card.card_condition == c }}>{{ c }}</option>{% endfor %}</select>
+    </label>
+    <label>Notes <textarea name="notes" rows="3">{{ card.notes or '' }}</textarea></label>
+    <button type="submit">Save changes</button>
+  </form>
+
+  <div>
+    <h2>{{ 'Update grade' if card.grading_company else 'Add a grade' }}</h2>
+    <form method="post" action="{{ url_for('update_grade', cc_id=card.id) }}">
+      {% with g_company=card.grading_company, g_value=card.grade_value, g_cert=card.certification_number, g_date=card.grade_date %}
+        {% include "_grade_fields.html" %}
+      {% endwith %}
+      <button type="submit">Save grade</button>
+    </form>
+    {% if card.grading_company %}
+    <form method="post" action="{{ url_for('delete_grade', cc_id=card.id) }}" onsubmit="return confirm('Remove this grade? The card becomes raw.');">
+      <button type="submit">Remove grade</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<form method="post" action="{{ url_for('delete_card', cc_id=card.id) }}"
+      onsubmit="return confirm('Remove this card from your collection? The card stays in the catalog.');">
+  <button type="submit">Remove card from my collection</button>
+  Deletes only your copy (and its grade). The checklist card stays in the database.
+</form>
+{% endblock %}

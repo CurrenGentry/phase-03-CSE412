@@ -1,0 +1,17 @@
+team_id,team_name,city,sport
+1,Angels,Los Angeles,Baseball
+2,Dodgers,Los Angeles,Baseball
+3,Yankees,New York,Baseball
+4,Orioles,Baltimore,Baseball
+5,Mariners,Seattle,Baseball
+6,Diamondbacks,Arizona,Baseball
+7,Reds,Cincinnati,Baseball
+8,Spurs,San Antonio,Basketball
+9,Lakers,Los Angeles,Basketball
+10,Thunder,Oklahoma City,Basketball
+11,Suns,Phoenix,Basketball
+12,Chiefs,Kansas City,Football
+13,Bengals,Cincinnati,Football
+14,Texans,Houston,Football
+15,Cardinals,Arizona,Football
+16,Falcons,Atlanta,Football

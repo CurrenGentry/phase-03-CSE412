@@ -1,0 +1,8 @@
+<div>
+  <label>Grading company
+    <select name="grading_company">{% for c in companies %}<option {{ 'selected' if g_company == c }}>{{ c }}</option>{% endfor %}</select>
+  </label>
+  <label>Grade <input type="number" name="grade_value" min="1" max="10" step="0.5" required value="{{ g_value }}"></label>
+  <label>Certification # <input name="certification_number" maxlength="30" required value="{{ g_cert }}"></label>
+  <label>Grade date <input type="date" name="grade_date" required value="{{ g_date }}"></label>
+</div>
