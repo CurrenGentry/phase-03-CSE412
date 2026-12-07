@@ -70,7 +70,7 @@ async function loadParallels() {
 function updateSerial() {
   const r = (parSel._rows || []).find(x => String(x.card_parallel_id) === parSel.value);
   if (r && r.is_numbered) {
-    serial.disabled = false; serial.required = true; serial.max = r.print_run;
+    serial.disabled = false; serial.required = true;
     hint.textContent = `Numbered parallel: enter your copy's serial number (1–${r.print_run}).`;
   } else {
     serial.disabled = true; serial.required = false; serial.value = '';

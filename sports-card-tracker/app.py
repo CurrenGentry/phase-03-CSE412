@@ -1,10 +1,5 @@
-"""
-Sports Card Collection Tracker -- CSE 412 Project Phase 03
-Group: Casey Boudreau, Curren Gentry, Tyler Woodburn
-
-Flask web app on top of the PostgreSQL database from Phase 02.
-Every query is parameterized (psycopg %s placeholders) to prevent SQL injection.
-"""
+# Sports Card Collection Tracker - CSE 412 Phase 3
+# Casey Boudreau, Curren Gentry, Tyler Woodburn
 import os
 from functools import wraps
 
@@ -23,9 +18,7 @@ GRADING_COMPANIES = ["PSA", "BGS", "SGC", "CGC"]
 SPORTS = ["Baseball", "Basketball", "Football", "Hockey", "Soccer"]
 
 
-# ---------------------------------------------------------------------------
-# Database helpers
-# ---------------------------------------------------------------------------
+# database stuff
 def get_db():
     if "db" not in g:
         g.db = psycopg.connect(DATABASE_URL, row_factory=dict_row)
@@ -47,7 +40,7 @@ def query(sql, params=(), one=False):
 
 
 def execute(sql, params=()):
-    """Run a write statement and commit. Returns the RETURNING row if there is one."""
+    # run a write and save it
     db = get_db()
     with db.cursor() as cur:
         cur.execute(sql, params)
@@ -57,7 +50,7 @@ def execute(sql, params=()):
 
 
 def db_error_message(err):
-    """Turn a PostgreSQL error (CHECK, UNIQUE, trigger...) into a readable message."""
+    # turn a db error into a normal message
     get_db().rollback()
     diag = getattr(err, "diag", None)
     msg = (diag.message_primary if diag and diag.message_primary else str(err)).strip()
@@ -78,9 +71,7 @@ def blank_to_none(value):
     return value or None
 
 
-# ---------------------------------------------------------------------------
-# Authentication (passwords checked with pgcrypto's bcrypt crypt())
-# ---------------------------------------------------------------------------
+# login and register
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -148,9 +139,7 @@ def logout():
     return redirect(url_for("login"))
 
 
-# ---------------------------------------------------------------------------
-# My Collection: summary + search/filter (SELECT)
-# ---------------------------------------------------------------------------
+# my collection page
 COLLECTION_SELECT = """
 SELECT cc.collection_card_id                       AS id,
        pl.first_name || ' ' || pl.last_name        AS player,
@@ -244,11 +233,9 @@ def collection():
         card_types=CARD_TYPES, companies=GRADING_COMPANIES, sports=SPORTS)
 
 
-# ---------------------------------------------------------------------------
-# Add a card to my collection (INSERT collection_card [+ grade])
-# ---------------------------------------------------------------------------
+# add a card
 def save_grade(collection_card_id, form):
-    """Insert or update the grade row for a collection card (UPSERT on the UNIQUE key)."""
+    # add or update a grade
     execute(
         """INSERT INTO grade (collection_card_id, grading_company, grade_value, certification_number, grade_date)
            VALUES (%s, %s, %s, %s, %s)
@@ -268,7 +255,7 @@ def add_card():
         form = request.form
         db = get_db()
         try:
-            with db.cursor() as cur:   # one transaction: card + optional grade
+            with db.cursor() as cur:   # card and grade save together
                 cur.execute(
                     """INSERT INTO collection_card (user_id, card_parallel_id, serial_number, card_condition, notes)
                        VALUES (%s, %s, %s, %s, %s)
@@ -324,9 +311,7 @@ def api_card_parallels(card_id):
         (card_id,)))
 
 
-# ---------------------------------------------------------------------------
-# Edit a card in my collection (UPDATE collection_card, UPSERT/DELETE grade)
-# ---------------------------------------------------------------------------
+# edit a card
 def get_owned_card(cc_id):
     card = query(f"{COLLECTION_SELECT} WHERE cc.collection_card_id = %s AND cc.user_id = %s",
                  (cc_id, session["user_id"]), one=True)
@@ -379,10 +364,7 @@ def delete_grade(cc_id):
     return redirect(url_for("edit_card", cc_id=cc_id))
 
 
-# ---------------------------------------------------------------------------
-# Remove a card from my collection (DELETE collection_card; grade cascades)
-# The checklist card in `card` is NOT deleted.
-# ---------------------------------------------------------------------------
+# remove a card (grade gets deleted too)
 @app.route("/collection/<int:cc_id>/delete", methods=["POST"])
 @login_required
 def delete_card(cc_id):
@@ -394,9 +376,7 @@ def delete_card(cc_id):
     return redirect(url_for("collection"))
 
 
-# ---------------------------------------------------------------------------
-# Card catalog: browse every checklist card in the database
-# ---------------------------------------------------------------------------
+# card catalog
 @app.route("/catalog")
 @login_required
 def catalog():
@@ -439,7 +419,7 @@ def catalog():
 @app.route("/catalog/add", methods=["GET", "POST"])
 @login_required
 def add_catalog_card():
-    """INSERT a new checklist card (and optionally a new player) plus its card_parallel rows."""
+    # add a new card to the catalog
     form = request.form
     if request.method == "POST":
         db = get_db()
@@ -459,7 +439,7 @@ def add_catalog_card():
                     (form["card_number"].strip(), player_id, form["team_id"],
                      form["set_id"], form["card_type"]))
                 card_id = cur.fetchone()["card_id"]
-                parallel_ids = set(form.getlist("parallel_ids")) | {"1"}  # Base always exists
+                parallel_ids = set(form.getlist("parallel_ids")) | {"1"}  # always add Base
                 for pid in parallel_ids:
                     cur.execute("INSERT INTO card_parallel (card_id, parallel_id) VALUES (%s, %s)",
                                 (card_id, pid))
@@ -480,9 +460,7 @@ def add_catalog_card():
         parallels=query("SELECT * FROM parallel WHERE parallel_id <> 1 ORDER BY is_numbered, print_run DESC NULLS FIRST"))
 
 
-# ---------------------------------------------------------------------------
-# Leaderboard: GROUP BY summary across all users (Phase 02 SELECT #3)
-# ---------------------------------------------------------------------------
+# leaderboard
 @app.route("/leaderboard")
 @login_required
 def leaderboard():

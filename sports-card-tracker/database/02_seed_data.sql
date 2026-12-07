@@ -1,17 +1,10 @@
--- =====================================================================
--- Sports Card Collection Tracker
--- 02_seed_data.sql : Data population
---
--- Run FROM THIS FOLDER so the relative CSV paths resolve:
---     cd database
---     psql -d cardtracker -f 02_seed_data.sql
--- =====================================================================
+-- sample data (run from this folder)
 
--- 1) CSV import with \copy (client-side, no superuser needed)
+-- load the csv files
 \copy team   (team_id, team_name, city, sport)                  FROM 'data/teams.csv'   WITH (FORMAT csv, HEADER true)
 \copy player (player_id, first_name, last_name, position, sport) FROM 'data/players.csv' WITH (FORMAT csv, HEADER true)
 
--- 2) Manual INSERTs
+-- the rest of the data
 INSERT INTO card_set (set_id, set_name, year, manufacturer, sport) VALUES
     (1, 'Topps Chrome',   2023, 'Topps',  'Baseball'),
     (2, 'Topps Series 1', 2024, 'Topps',  'Baseball'),
@@ -33,7 +26,7 @@ INSERT INTO parallel (parallel_id, parallel_name, color, print_run, is_numbered)
     (9,  'Rainbow Foil',     'Rainbow', NULL, FALSE),
     (10, 'Gold Border',      'Gold',    2024, TRUE);
 
--- Every card gets a Base version plus the parallels for its product line.
+-- give each card its parallels
 INSERT INTO card_parallel (card_id, parallel_id)
 SELECT c.card_id, p.parallel_id
 FROM card c
@@ -45,7 +38,7 @@ JOIN parallel p ON
     OR (s.set_name = 'Topps Series 1' AND p.parallel_name IN ('Rainbow Foil','Gold Border'))
 ORDER BY c.card_id, p.parallel_id;
 
--- Users (demo password for every seed account: 'password123')
+-- users (password is password123)
 INSERT INTO app_user (user_id, name, email, password_hash) VALUES
     (1, 'Casey Boudreau', 'casey@example.com',  crypt('password123', gen_salt('bf'))),
     (2, 'Curren Gentry',  'curren@example.com', crypt('password123', gen_salt('bf'))),
@@ -92,7 +85,7 @@ INSERT INTO grade (grade_id, collection_card_id, grading_company, grade_value, c
     (7, 16, 'SGC', 10.0, '1234567',    '2026-08-15'),
     (8, 19, 'PSA', 10.0, '90011223',   '2026-09-01');
 
--- Reset identity sequences so new rows continue after the seeded IDs.
+-- fix the id counters
 SELECT setval(pg_get_serial_sequence('app_user',        'user_id'),            (SELECT MAX(user_id)            FROM app_user));
 SELECT setval(pg_get_serial_sequence('player',          'player_id'),          (SELECT MAX(player_id)          FROM player));
 SELECT setval(pg_get_serial_sequence('team',            'team_id'),            (SELECT MAX(team_id)            FROM team));
